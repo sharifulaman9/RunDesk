@@ -7,7 +7,11 @@ use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use store::Project;
-use tauri::{Emitter, Manager as _, State};
+use tauri::{
+    menu::{Menu, MenuItem, PredefinedMenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    Emitter, Manager as _, State,
+};
 
 struct AppState {
     mgr: Manager,
@@ -131,6 +135,53 @@ pub fn run() {
                 store_path,
                 projects: Mutex::new(projects),
             });
+
+            // ── System tray ──────────────────────────────────────────────
+            let show_i = MenuItem::with_id(app, "show", "Open RunDeck", true, None::<&str>)?;
+            let sep = PredefinedMenuItem::separator(app)?;
+            let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show_i, &sep, &quit_i])?;
+
+            TrayIconBuilder::new()
+                .icon(app.default_window_icon().unwrap().clone())
+                .menu(&menu)
+                .tooltip("RunDeck — click to show/hide")
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => {
+                        if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.show();
+                            let _ = w.set_focus();
+                        }
+                    }
+                    "quit" => {
+                        if let Some(s) = app.try_state::<AppState>() {
+                            s.mgr.stop_all();
+                        }
+                        app.exit(0);
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    // Left-click tray icon → toggle window visibility
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+                        if let Some(w) = app.get_webview_window("main") {
+                            if w.is_visible().unwrap_or(false) {
+                                let _ = w.hide();
+                            } else {
+                                let _ = w.show();
+                                let _ = w.set_focus();
+                            }
+                        }
+                    }
+                })
+                .build(app)?;
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -145,12 +196,24 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while building RunDeck")
-        .run(|app, event| {
-            // closing the app stops every project it started
-            if let tauri::RunEvent::Exit = event {
+        .run(|app, event| match event {
+            // X button → hide to tray instead of closing
+            tauri::RunEvent::WindowEvent {
+                label,
+                event: tauri::WindowEvent::CloseRequested { api, .. },
+                ..
+            } if label == "main" => {
+                api.prevent_close();
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.hide();
+                }
+            }
+            // Real quit (from tray menu) → stop all processes
+            tauri::RunEvent::Exit => {
                 if let Some(state) = app.try_state::<AppState>() {
                     state.mgr.stop_all();
                 }
             }
+            _ => {}
         });
 }

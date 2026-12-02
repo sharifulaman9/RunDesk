@@ -66,7 +66,9 @@ export default function App() {
     }
     const t = getTerm(p.id);
     t.term.reset();
+    writeNotice(p.id, `▶ Starting "${p.name}"  (${p.cmd})`);
     setSelId(p.id);
+    setShowTerm(true);
     setRun(p.id, true); // optimistic; the exit event (or an error below) corrects it
     setStarted((s) => ({ ...s, [p.id]: Date.now() }));
     try {
