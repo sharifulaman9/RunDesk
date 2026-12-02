@@ -38,6 +38,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .link { background: none; border: 0; color: var(--muted); font-size: 13px; padding: 4px 0; text-decoration: underline; }
 .link:hover { color: var(--text); }
 .link.danger:hover { color: var(--amber); }
+.foot-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line2); background: var(--card); color: var(--muted); font-size: 13px; font-weight: 500; }
+.foot-btn:hover { border-color: #566170; color: var(--text); }
+.foot-btn.danger { border-color: transparent; }
+.foot-btn.danger:hover { border-color: #7a3030; background: #2a1010; color: #f07070; }
 
 /* sidebar */
 .sidebar { width: 340px; flex: none; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; background: var(--side); border-right: 1px solid var(--line); }

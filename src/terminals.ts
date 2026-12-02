@@ -24,6 +24,14 @@ function createEntry(id: string): Entry {
   });
   const fit = new FitAddon();
   term.loadAddon(fit);
+  // Ctrl+C copies when text is selected; otherwise sends ^C to the process.
+  term.attachCustomKeyEventHandler((e) => {
+    if (e.type === "keydown" && e.ctrlKey && e.key === "c" && term.hasSelection()) {
+      navigator.clipboard.writeText(term.getSelection()).catch(() => {});
+      return false;
+    }
+    return true;
+  });
   term.onData((d) => {
     api.writeTerminal(id, d).catch(() => {});
   });
