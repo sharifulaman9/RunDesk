@@ -26,9 +26,11 @@ function createEntry(id: string): Entry {
   term.loadAddon(fit);
   // Ctrl+C copies when text is selected; otherwise sends ^C to the process.
   term.attachCustomKeyEventHandler((e) => {
-    if (e.type === "keydown" && e.ctrlKey && e.key === "c" && term.hasSelection()) {
-      navigator.clipboard.writeText(term.getSelection()).catch(() => {});
-      return false;
+    if (e.type === "keydown" && e.ctrlKey && e.key === "c") {
+      if (term.hasSelection()) {
+        navigator.clipboard.writeText(term.getSelection()).catch(() => {});
+      }
+      return false; // never forward ^C to the process — use the Stop button
     }
     return true;
   });

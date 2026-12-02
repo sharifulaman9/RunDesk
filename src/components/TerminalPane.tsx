@@ -35,7 +35,7 @@ export function TerminalPane({ id, name, running }: { id: string; name: string; 
     <section className="terminal">
       <div className="terminal-bar">
         <span>Terminal · {name}</span>
-        <span className="muted">{running ? "live · select text then Ctrl+C to copy" : "not running"}</span>
+        <span className="muted">{running ? "live" : "not running"}</span>
       </div>
       <div className="terminal-host" ref={host} />
     </section>
