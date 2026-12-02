@@ -4,35 +4,44 @@ import { api } from "./api";
 
 type Entry = { term: Terminal; fit: FitAddon; opened: boolean };
 
-// One terminal per project. They live for the whole session, so hiding the
-// terminal view (or switching project) never loses what was printed.
+// One terminal per project, created on first use. They live for the whole
+// session so hiding the terminal view never loses what was printed.
 const entries = new Map<string, Entry>();
+
+function createEntry(id: string): Entry {
+  const term = new Terminal({
+    fontFamily: '"JetBrains Mono", "Cascadia Mono", Menlo, Consolas, ui-monospace, monospace',
+    fontSize: 13,
+    lineHeight: 1.25,
+    cursorBlink: true,
+    scrollback: 1000,
+    theme: {
+      background: "#0A0E13",
+      foreground: "#E6EDF3",
+      cursor: "#00ADD8",
+      selectionBackground: "#264F66",
+    },
+  });
+  const fit = new FitAddon();
+  term.loadAddon(fit);
+  term.onData((d) => {
+    api.writeTerminal(id, d).catch(() => {});
+  });
+  return { term, fit, opened: false };
+}
 
 export function getTerm(id: string): Entry {
   let e = entries.get(id);
   if (!e) {
-    const term = new Terminal({
-      fontFamily: '"JetBrains Mono", "Cascadia Mono", Menlo, Consolas, ui-monospace, monospace',
-      fontSize: 13,
-      lineHeight: 1.25,
-      cursorBlink: true,
-      scrollback: 5000,
-      theme: {
-        background: "#0A0E13",
-        foreground: "#E6EDF3",
-        cursor: "#00ADD8",
-        selectionBackground: "#264F66",
-      },
-    });
-    const fit = new FitAddon();
-    term.loadAddon(fit);
-    term.onData((d) => {
-      api.writeTerminal(id, d).catch(() => {});
-    });
-    e = { term, fit, opened: false };
+    e = createEntry(id);
     entries.set(id, e);
   }
   return e;
+}
+
+/** Returns true only if a terminal was already created for this id. */
+export function hasTerm(id: string): boolean {
+  return entries.has(id);
 }
 
 export function writeBase64(id: string, b64: string) {

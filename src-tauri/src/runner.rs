@@ -93,7 +93,7 @@ impl Manager {
             let emit = self.emit.clone();
             let id = id.to_string();
             thread::spawn(move || {
-                let mut buf = [0u8; 8192];
+                let mut buf = [0u8; 4096];
                 loop {
                     match reader.read(&mut buf) {
                         Ok(0) | Err(_) => break,
